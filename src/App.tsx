@@ -159,6 +159,10 @@ export default function App() {
           </div>
         </main>
 
+        {/* Before the footer: the sticky tray floats at the viewport's bottom while scrolling and comes to rest above the
+            footer, instead of adding its own band of page below it. */}
+        <CompareTray ids={compare.ids} max={MAX_COMPARE} onRemove={compare.toggle} onClear={compare.clear} onOpen={compare.show} />
+
         <footer className="site-footer">
           <p>
             TechMatch AI is a portfolio project. Every product, brand, specification and price is fictional sample data;
@@ -166,8 +170,6 @@ export default function App() {
             <a href="https://tensorpass.app/docs" target="_blank" rel="noreferrer">TensorPass AI Connect</a>.
           </p>
         </footer>
-
-        <CompareTray ids={compare.ids} max={MAX_COMPARE} onRemove={compare.toggle} onClear={compare.clear} onOpen={compare.show} />
       </div>
 
       {drawerOpen ? <div className="scrim" aria-hidden="true" onClick={() => setAssistantOpen(false)} /> : null}

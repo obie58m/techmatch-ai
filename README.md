@@ -280,14 +280,15 @@ site key is never used. It runs headless Chromium through the project's own `pla
 key states with `axe-core`. It writes screenshots to a temporary folder. Run `UPDATE_SCREENSHOTS=1 npm run
 test:browser` (Bash), or set `$env:UPDATE_SCREENSHOTS=1` first in PowerShell, to refresh `docs/screenshots`.
 
-### Actual results (28 December 2026, Windows 11, Node v26.13.1)
+### Actual results (29 December 2026, Windows 11, Node v26.13.1)
 
 | Command | Result |
 | --- | --- |
 | `npm run lint` | Passed, 0 problems |
-| `npm run build` | Passed. Vite warns that the `main` chunk (≈614 kB) and the SDK's lazily loaded pdf.js chunks exceed 500 kB (see limitations) |
+| `npm run build` | Passed. Vite warns that the `main` chunk (≈615 kB) and the SDK's lazily loaded pdf.js chunks exceed 500 kB (see limitations) |
 | `npm test` | **41 / 41 passed** (7 files) |
-| `npm run test:browser` | **52 / 52 checks passed**, including 7 axe-core audits with no WCAG 2.1 A/AA violations of any severity (Chromium; desktop 1440×900, tablet 900×1100, mobile 390×844) |
+| `npm run test:browser` | **176 / 176 checks passed**: 52 feature and accessibility checks, including 7 axe-core audits with no WCAG 2.1 A/AA violations of any severity (Chromium; desktop 1440×900, tablet 900×1100, mobile 390×844), and 124 layout checks at 1920×944, 1440×900, 1280×800, 900×1100, 768×1024 and 390×844 |
+| `git diff --check` | No whitespace errors |
 | Standalone clone | The publishable files were copied to an empty folder outside the TensorPass directory. `npm ci` and `npm run test:all` passed there |
 
 What the automated tests cover:
@@ -318,6 +319,15 @@ What the automated tests cover:
   suggestions, attribution, no horizontal overflow on tablet and mobile, the collapsible filters, the mobile
   assistant drawer (dialog role, inert page, focus in, Escape, focus return), and axe-core audits of the home page,
   compare dialog, cart, details dialog, tablet, mobile catalog and mobile assistant drawer.
+- **Layout** (`tests/browser/layoutChecks.mjs`, run by `test:browser`): at six viewport sizes, DOM geometry and
+  scroll measurements check that the page ends at the footer with no blank space below it. The states checked are the
+  full catalog, two products, no matches, a 4-product compare tray, the compare dialog and cart drawer after closing,
+  a reset, and live resizing across breakpoints. At the very bottom of the page the footer meets the viewport, the
+  tray rests above the footer without covering a product, and the docked assistant fills the viewport. Mid-page, the
+  tray floats at the viewport's bottom. A long conversation is **mocked**: static markup with the same elements and
+  classes as a real turn (hidden labels, tool activity, an approval card, product groups, a typing indicator) is
+  inserted into the log. The checks then confirm the document height does not change and the log scrolls on its
+  own. This tests layout only, not a real AI conversation or the SDK's approval flow.
 
 **Real AI conversations** cannot be automated, because they need AI Wallet and a person's AI account. The project
 owner verified them manually: AI Wallet connection, real conversations, product recommendations, budget filtering,

@@ -1,5 +1,5 @@
 // Browser checks for TechMatch AI: rendering, search, filters, comparison, cart, keyboard navigation, responsive
-// layouts and an axe-core accessibility audit. Self-contained: it starts its own Vite dev server on a free port with
+// layouts, page-height layout regressions (layoutChecks.mjs) and an axe-core accessibility audit. Self-contained: it starts its own Vite dev server on a free port with
 // an empty env folder (so no personal .env.local site key is used), runs headless Chromium, then stops the server.
 //
 //   npx playwright install chromium   # once per machine
@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
+import { runLayoutChecks } from './layoutChecks.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const AXE_SOURCE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 'utf8');
@@ -211,6 +212,9 @@ try {
   check('mobile: focus returns to Ask AI button', await askButton.evaluate((el) => el === document.activeElement));
   check('mobile: no page errors', mobileErrors.length === 0, mobileErrors.join(' | '));
   await mobile.close();
+
+  // ── Layout: no trailing space below the footer, at six viewport sizes ───
+  await runLayoutChecks({ browser, base: BASE, check, shots: SHOTS });
 } finally {
   await browser.close();
   await server?.close();
