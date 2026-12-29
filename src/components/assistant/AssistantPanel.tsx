@@ -11,7 +11,6 @@ import { assistantTools, onToolCompare } from '../../ai/assistantTools.ts';
 import { siteKey, siteKeyLooksValid } from '../../ai/client.ts';
 import { SUGGESTED_QUESTIONS, SYSTEM_PROMPT } from '../../ai/systemPrompt.ts';
 import type { ProductPickKind } from '../../types/assistant.ts';
-import { pluralize } from '../../utils/format.ts';
 import { ChatTurnView } from './ChatTurnView.tsx';
 import { ConnectionStatus } from './ConnectionStatus.tsx';
 
@@ -29,7 +28,7 @@ export function AssistantPanel({ docked, open, onClose, onShowProducts, onOpenCo
   useEffect(() => onToolCompare(onToolCompareProp), [onToolCompareProp]);
 
   const chat = useAiChat({ system: SYSTEM_PROMPT, tools: assistantTools, approval: APPROVAL });
-  const { turns, send, stop, reset, dropFailedTurn, busy, error, answering, free, linkAllowed } = chat;
+  const { turns, send, stop, reset, dropFailedTurn, busy, error, answering, linkAllowed } = chat;
 
   const [question, setQuestion] = useState('');
   const logRef = useRef<HTMLOListElement>(null);
@@ -175,10 +174,6 @@ export function AssistantPanel({ docked, open, onClose, onShowProducts, onOpenCo
         <div className="assistant__error" role="alert">
           <p>{error}</p>
         </div>
-      ) : null}
-
-      {free && free.left && free.left > 0 ? (
-        <p className="assistant__free">{pluralize(free.left, 'free answer')} left on this site</p>
       ) : null}
 
       <form className="composer" onSubmit={submit}>

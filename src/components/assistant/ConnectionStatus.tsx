@@ -4,7 +4,8 @@
 
 import { useState } from 'react';
 import { ConnectButton, useAiConnect } from '@tensorpass/aiconnect-react';
-import { pluralize } from '../../utils/format.ts';
+import { siteKey } from '../../ai/client.ts';
+import { freeAnswerMessage, freeAnswerStatus } from '../../ai/freeAnswerStatus.ts';
 
 export function ConnectionStatus() {
   const { state, client } = useAiConnect();
@@ -19,6 +20,9 @@ export function ConnectionStatus() {
       setLeaving(false);
     }
   };
+
+  // TensorPass's free answers (noWallet) and an installed but unconnected AI Wallet (disconnected).
+  const free = freeAnswerStatus(state, Boolean(siteKey));
 
   switch (state.status) {
     case 'checking':
@@ -64,14 +68,10 @@ export function ConnectionStatus() {
       );
     case 'noWallet':
       return (
-        <div className="connection" role="status">
+        <div className="connection" role="status" data-free={free?.kind === 'off' ? `off-${free.cause}` : free?.kind}>
           <span className="connection__text">
             {state.signInFailure ? <><strong>Sign-in {state.signInFailure.reason}.</strong> {state.signInFailure.message} </> : null}
-            {state.free && state.free.left ? (
-              <>You have <strong>{pluralize(state.free.left, 'free answer')}</strong>. Connect your own AI for more.</>
-            ) : (
-              <>Connect your own AI account to chat: install AI Wallet or sign in.</>
-            )}
+            {free ? freeAnswerMessage(free) : null}
           </span>
           <ConnectButton className="aic-connect-host" />
         </div>
@@ -79,7 +79,9 @@ export function ConnectionStatus() {
     case 'disconnected':
       return (
         <div className="connection" role="status">
-          <span className="connection__text">AI Wallet found. Connect it to answer with your own AI account.</span>
+          <span className="connection__text">
+            {free ? freeAnswerMessage(free) : 'AI Wallet found. Connect it to answer with your own AI account.'}
+          </span>
           <ConnectButton className="aic-connect-host" />
         </div>
       );

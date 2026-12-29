@@ -4,6 +4,7 @@
 //
 //   npx playwright install chromium   # once per machine
 //   npm run test:browser              # UPDATE_SCREENSHOTS=1 also refreshes docs/screenshots
+//   TEST_URL=https://… npm run test:browser   # checks a deployed build instead of starting a dev server
 
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,17 +18,21 @@ const AXE_SOURCE = readFileSync(join(ROOT, 'node_modules/axe-core/axe.min.js'), 
 const SHOTS = process.env.UPDATE_SCREENSHOTS === '1' ? join(ROOT, 'docs/screenshots') : mkdtempSync(join(tmpdir(), 'techmatch-shots-'));
 mkdirSync(SHOTS, { recursive: true });
 
+const TEST_URL = process.env.TEST_URL?.trim();
 const emptyEnvDir = mkdtempSync(join(tmpdir(), 'techmatch-env-'));
-const server = await createServer({
-  root: ROOT,
-  envDir: emptyEnvDir,
-  logLevel: 'error',
-  server: { host: '127.0.0.1', port: 0, strictPort: false },
-});
-await server.listen();
-const BASE = server.resolvedUrls?.local[0];
+let server = null;
+if (!TEST_URL) {
+  server = await createServer({
+    root: ROOT,
+    envDir: emptyEnvDir,
+    logLevel: 'error',
+    server: { host: '127.0.0.1', port: 0, strictPort: false },
+  });
+  await server.listen();
+}
+const BASE = TEST_URL || server?.resolvedUrls?.local[0];
 if (!BASE) throw new Error('Vite did not report a local URL');
-console.log(`Dev server: ${BASE}  ·  screenshots: ${SHOTS}`);
+console.log(`${TEST_URL ? 'Testing deployed site' : 'Dev server'}: ${BASE}  ·  screenshots: ${SHOTS}`);
 
 const results = [];
 const check = (name, pass, detail = '') => {
@@ -208,7 +213,7 @@ try {
   await mobile.close();
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
   rmSync(emptyEnvDir, { recursive: true, force: true });
 }
 

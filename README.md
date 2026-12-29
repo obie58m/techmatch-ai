@@ -96,6 +96,7 @@ src/
     assistantTools.ts      The ToolSource instance, built once at module level
     approval.ts            Approval policy: mode "ask" + an "ask" rule for add_to_cart
     systemPrompt.ts        Grounding instructions and suggested questions
+    freeAnswerStatus.ts    What the connection bar says about TensorPass free answers (from state.free)
     callback.ts            Return page for web account sign-in (finishSignIn)
   catalog/catalog.ts       Pure search, filtering, sorting and comparison (no React, no SDK)
   data/products.ts         20 fictional products, labels
@@ -285,7 +286,7 @@ test:browser` (Bash), or set `$env:UPDATE_SCREENSHOTS=1` first in PowerShell, to
 | --- | --- |
 | `npm run lint` | Passed, 0 problems |
 | `npm run build` | Passed. Vite warns that the `main` chunk (≈614 kB) and the SDK's lazily loaded pdf.js chunks exceed 500 kB (see limitations) |
-| `npm test` | **36 / 36 passed** (6 files) |
+| `npm test` | **41 / 41 passed** (7 files) |
 | `npm run test:browser` | **52 / 52 checks passed**, including 7 axe-core audits with no WCAG 2.1 A/AA violations of any severity (Chromium; desktop 1440×900, tablet 900×1100, mobile 390×844) |
 | Standalone clone | The publishable files were copied to an empty folder outside the TensorPass directory. `npm ci` and `npm run test:all` passed there |
 
@@ -305,6 +306,10 @@ What the automated tests cover:
   validation errors to the model. It is *not* a real AI conversation.
 - **Approval policy** (`tests/approval.test.ts`): the SDK's own `decideApproval` confirms the four read-only tools
   run without a card, and `add_to_cart` always asks, even when its kind was approved for the chat.
+- **Free answers** (`tests/freeAnswers.test.ts`): the connection bar's free-answer status agrees with the SDK's
+  `answeringState()` (what `useAiChat().answering` uses) for every free state: available before the first answer
+  (`left` null), a known count, ended (used, busy, refused), none (no site key, or a browser the SDK does not offer
+  them to) and an installed but unconnected AI Wallet.
 - **Cart** (`tests/cart.test.ts`): add, merge, quantity, remove, limits, out-of-stock refusal, persistence and
   corrupt-storage handling.
 - **Browser** (`tests/browser/browser-check.mjs`): rendering, search, no-match state, category and filters,
@@ -353,6 +358,34 @@ TensorPass sign-in). Run `npm run dev` and open <http://127.0.0.1:5173>.
 10. **Web account cancel** (optional, without AI Wallet). Start a sign-in from the connect window, then click
     **Cancel** in the status bar while it reads "Finishing sign-in…".
 11. **Mobile.** Below 1200 px, open the assistant with **Ask AI** and repeat step 2 in the drawer.
+
+### Free answers (no AI Wallet, no account)
+
+How the SDK (0.1.27) decides, from its source: with a site key, a visitor whose state is `noWallet` gets
+`state.free = { session, left }`. `left` is `null` until the gateway sends a count, and the session already
+answers, so `useAiChat().answering` is true before the first question. Nothing is requested from the gateway until
+the first question. The SDK gives **no** free answers when:
+
+- the browser reports automation (`navigator.webdriver`, headless Chrome) or lacks Web Crypto;
+- AI Wallet is installed but not connected (the state is `disconnected`, not `noWallet`);
+- an earlier refusal is kept in `localStorage` (`aiconnect:free-answers`) until the gateway's `retry-after`, or for an
+  hour: `free_used` (3 answers in 24 hours, counted by the gateway), `free_busy` or `free_refused`.
+
+The gateway also checks that the key is used from its own domain. The connection bar names each case, and its
+`data-free` attribute (`available`, `ended`, `off-browser`, `off-no_site_key`, `wallet_present`) helps when checking
+production. To check production by hand:
+
+1. Close **every** incognito window, then open a new one. Incognito shares `localStorage` across its windows until
+   they are all closed. In `chrome://extensions`, make sure AI Wallet is not allowed in incognito.
+2. Open the production URL and the assistant. The bar should read "Ask a question now: TensorPass gives a few free
+   answers…", and the question box and suggestions should be enabled.
+3. If it does not, in DevTools run `localStorage.getItem('aiconnect:free-answers')` (a kept refusal shows `ended`
+   and `until`), `navigator.webdriver` (must be `false`) and `!!crypto.subtle` (must be `true`).
+4. Ask one question by typing or clicking. In the Network tab, check `plan.tensorpass.app/_plan/free/challenge`,
+   `/_plan/free/pass` and `/_plan/free/chat`: their status, the `error.code` of a refusal, and the
+   `x-tensorpass-free-left` header of an answer.
+5. At <https://plan.tensorpass.app/sites>, check that the key's domain is exactly the production host. A Vercel preview
+   URL is a different domain.
 
 ## Screenshots
 

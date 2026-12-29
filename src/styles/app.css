@@ -1957,12 +1957,6 @@ code {
   font-size: var(--tm-text-sm);
 }
 
-.assistant__free {
-  padding: 0 var(--tm-space-4) var(--tm-space-2);
-  color: var(--tm-muted);
-  font-size: var(--tm-text-xs);
-}
-
 .composer {
   display: flex;
   align-items: flex-end;
