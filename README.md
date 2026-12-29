@@ -5,11 +5,21 @@ An electronics shopping assistant that runs on **the visitor's own AI account** 
 with search, filters, comparison and a simulated cart, plus an AI assistant whose recommendations are grounded in
 the store's catalog through validated in-page tools.
 
+**[▶ Live demo: techmatch-ai-neon.vercel.app](https://techmatch-ai-neon.vercel.app)** ·
+[Source on GitHub](https://github.com/obie58m/techmatch-ai) ·
+[Production verification](#production-deployment-and-manual-verification)
+
+To chat with the assistant, connect your own AI account with [AI Wallet](#installation-and-setup). Anonymous TensorPass
+free answers were **not** available in the production check (see [Known limitations](#known-limitations)).
+
 > **Sample data notice.** Every product, brand, specification and price in TechMatch AI is fictional. Product
 > photos are original **AI-generated images** of unbranded devices (see [Product photos](#product-photos)). The cart
 > is simulated: there is no checkout, payment or order.
 
-![Desktop view](docs/screenshots/desktop.png)
+![TechMatch AI in production: a real conversation over AI Wallet, with catalog tool calls and a comparison](docs/screenshots/live-conversation.png)
+
+*Production, connected through AI Wallet to the project owner's ChatGPT account. The assistant searched the catalog,
+compared two laptops and preselected them in the compare tray.*
 
 ## Contents
 
@@ -21,6 +31,7 @@ the store's catalog through validated in-page tools.
 - [Environment variables](#environment-variables)
 - [Example interactions](#example-interactions)
 - [Testing](#testing)
+- [Production deployment and manual verification](#production-deployment-and-manual-verification)
 - [Manual test checklist (real AI conversation)](#manual-test-checklist-real-ai-conversation)
 - [Screenshots](#screenshots)
 - [Product photos](#product-photos)
@@ -113,7 +124,8 @@ src/
   utils/                   Formatting, media query hook, product photo URLs
   styles/                  tokens.css (palette, type, spacing, radius, depth) and app.css
 public/products/           20 product photos and the hero image (WebP)
-tests/                     Unit and integration tests, plus tests/browser/browser-check.mjs
+tests/                     Unit and integration tests
+  browser/                 browser-check.mjs (features, accessibility) and layoutChecks.mjs (page height)
 callback.html              Second Vite entry: the sign-in return page
 ```
 
@@ -147,8 +159,9 @@ official React quickstart and the AI Connect repository's demo.
    AI Wallet window itself; the SDK has no page-side cancel for it.
 3. **Chat.** `AssistantPanel` calls `useAiChat({ system: SYSTEM_PROMPT, tools: assistantTools, approval: APPROVAL })`.
    It renders `turns` (question, `tools` activity and streamed `answer`). It uses `send`, `stop`, `reset`,
-   `dropFailedTurn`, `busy`, `error`, `answering` (true for a wallet, a signed-in account or free answers),
-   `free` and `linkAllowed`.
+   `dropFailedTurn`, `busy`, `error`, `answering` (true for a wallet, a signed-in account or free answers)
+   and `linkAllowed`. The connection bar reads free-answer status from `useAiConnect().state.free`
+   (`src/ai/freeAnswerStatus.ts`).
 4. **Tools.** `createCatalogToolSource()` implements the SDK's `ToolSource` interface (`listTools`, `callTool`). The
    SDK's conversation loop sends the tool definitions to the visitor's model, runs the calls in the page and feeds
    the results back until the model answers in text.
@@ -198,7 +211,7 @@ Requirements: Node.js **22.18 or later** (developed on v26.13.1; the tests run T
 stripping) and npm.
 
 ```bash
-git clone <your-repo-url> techmatch-ai
+git clone https://github.com/obie58m/techmatch-ai.git
 cd techmatch-ai
 npm ci                          # or npm install
 cp .env.example .env.local      # optional: paste your site key (see below)
@@ -289,7 +302,7 @@ test:browser` (Bash), or set `$env:UPDATE_SCREENSHOTS=1` first in PowerShell, to
 | `npm test` | **41 / 41 passed** (7 files) |
 | `npm run test:browser` | **176 / 176 checks passed**: 52 feature and accessibility checks, including 7 axe-core audits with no WCAG 2.1 A/AA violations of any severity (Chromium; desktop 1440×900, tablet 900×1100, mobile 390×844), and 124 layout checks at 1920×944, 1440×900, 1280×800, 900×1100, 768×1024 and 390×844 |
 | `git diff --check` | No whitespace errors |
-| Standalone clone | The publishable files were copied to an empty folder outside the TensorPass directory. `npm ci` and `npm run test:all` passed there |
+| Clean clone | `git clone` of commit `1943990` into an empty folder outside the TensorPass directory, then `npm ci` and `npm run test:all`: passed there too (41 / 41 unit tests, 176 / 176 browser checks) |
 
 What the automated tests cover:
 
@@ -329,9 +342,61 @@ What the automated tests cover:
   inserted into the log. The checks then confirm the document height does not change and the log scrolls on its
   own. This tests layout only, not a real AI conversation or the SDK's approval flow.
 
+### Resolved layout bug: blank space below the footer
+
+**Symptom (seen in production).** The page sometimes scrolled far past the footer into empty space, and the floating
+compare tray and docked assistant ended up well above the bottom of the viewport. It was most visible after a
+conversation, with a filtered catalog and products in the compare tray.
+
+**Root cause (reproduced and measured in Chromium).**
+
+- Each chat turn has a hidden "You asked:" label for screen readers (`.visually-hidden`, which is absolutely
+  positioned). The scrolling chat log was not their containing block; the sticky assistant panel was. So the log did
+  not clip them, and every turn below the panel's bottom edge added to the document's scrollable height. With a long
+  conversation the page grew from 1,720 px to 7,129 px. This affected the docked assistant (1200 px and wider).
+- Separately, the compare tray sat after the footer in the page, adding a 68–152 px band below it.
+
+**Fix (commit 1943990).** `.assistant__log` has `position: relative`, so the log contains and clips its own labels.
+The compare tray now comes before the footer: it still floats at the viewport's bottom while scrolling and comes to
+rest above the footer. `.app__page` uses `min-height: 100dvh` with a `100vh` fallback. No `overflow: hidden`,
+negative margins or fixed heights were used.
+
+**Regression coverage.** The 124 layout checks in `tests/browser/layoutChecks.mjs` (above) cover it. With the fix
+temporarily reverted, they fail: the mocked conversation adds about 5,000 px below the footer, and the tray cases add
+68–108 px. With the fix, they all pass.
+
 **Real AI conversations** cannot be automated, because they need AI Wallet and a person's AI account. The project
 owner verified them manually: AI Wallet connection, real conversations, product recommendations, budget filtering,
 product comparison, and cart approval and rejection. The checklist below repeats that verification.
+
+## Production deployment and manual verification
+
+| | |
+| --- | --- |
+| Live URL | <https://techmatch-ai-neon.vercel.app> |
+| Host | Vercel (static Vite build), production environment |
+| Deployed commit | `1943990` (fix: prevent chat overflow and correct footer layout) |
+| Site key | `VITE_TENSORPASS_SITE_KEY` is set in Vercel's Production environment. It is a public `tpk_` key and is not stored in this repository |
+| Sign-in return page | `/callback.html` responds with 200 |
+
+How the deployed commit was confirmed: the production stylesheet (`assets/main-D3uQHnKe.css`) has the same
+content hash as a local `npm run build` of `1943990`, and the production script contains the free-answer status
+messages and the compare tray placement from the latest commits.
+
+**Manual verification in production** by the project owner (29 December 2026, desktop Chrome, AI Wallet connected
+to the owner's ChatGPT account). Screenshots are in [Screenshots](#screenshots).
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| AI Wallet connection | Passed: "Connected to ChatGPT", with **Disconnect** offered | `live-conversation.png` |
+| Real conversation with catalog tools | Passed: the catalog search and comparison tools ran ("Done"), and the answer cited catalog prices | `live-conversation.png` |
+| Product comparison | Passed: the compare tray was preselected and the comparison dialog showed catalog values, with the lowest price marked | `live-conversation.png`, `live-comparison.png` |
+| Cart addition approved | Passed: after **Approve**, the tool row shows "Done", the cart count is 1 and the assistant confirms a simulated addition | `live-cart-approval.png` |
+| Cart addition declined | Passed: the tool row shows "Declined by you", the cart is unchanged and the assistant says the product was not added | `live-cart-declined.png` |
+| Anonymous free answers (incognito, no AI Wallet, no account) | **Not available.** The bar read "TensorPass did not offer free answers to this browser session", which is the SDK's `free_refused` state, and the question box stayed disabled | `live-free-answers-unavailable.png` |
+
+Disconnecting and reconnecting AI Wallet is part of the checklist below, but it was not recorded in this production
+pass. The answers' wording comes from the visitor's model and varies between runs.
 
 ## Manual test checklist (real AI conversation)
 
@@ -397,7 +462,26 @@ production. To check production by hand:
 5. At <https://plan.tensorpass.app/sites>, check that the key's domain is exactly the production host. A Vercel preview
    URL is a different domain.
 
+**Production result (29 December 2026).** In a Chrome incognito window with no AI Wallet and no account, TensorPass
+refused free answers (`free_refused`). The connection bar said so, and the question box stayed disabled. Free
+answers have **not** been seen to succeed in production. The cause has not been confirmed. The SDK keeps a refusal
+for up to an hour, and the gateway also refuses a key used from a domain other than its own. The diagnostic steps
+above can tell these apart.
+
 ## Screenshots
+
+**Production** (<https://techmatch-ai-neon.vercel.app>), captured by hand by the project owner on 29 December 2026:
+
+| | |
+| --- | --- |
+| A real conversation over AI Wallet (ChatGPT): catalog search and comparison tool calls, the comparison in the answer, and both laptops preselected in the compare tray | ![Live conversation](docs/screenshots/live-conversation.png) |
+| The comparison dialog for those two laptops, with catalog values and the lowest price marked | ![Live comparison](docs/screenshots/live-comparison.png) |
+| Cart addition **after approval**: the tool row reads "Done", the cart shows 1 and the assistant confirms a simulated addition | ![Cart addition approved](docs/screenshots/live-cart-approval.png) |
+| Cart addition **declined**: the tool row reads "Declined by you" and the cart is unchanged | ![Cart addition declined](docs/screenshots/live-cart-declined.png) |
+| Incognito with no AI Wallet or account: TensorPass did not offer free answers, so the question box is disabled | ![Free answers unavailable](docs/screenshots/live-free-answers-unavailable.png) |
+
+**Automated** (local dev server with no site key, so the assistant shows the setup note; generated by
+`npm run test:browser`):
 
 | | |
 | --- | --- |
@@ -408,8 +492,8 @@ production. To check production by hand:
 | Mobile catalog and filters | ![Mobile](docs/screenshots/mobile.png) |
 | Mobile assistant drawer (not connected) | ![Mobile assistant](docs/screenshots/mobile-assistant.png) |
 
-`UPDATE_SCREENSHOTS=1 npm run test:browser` regenerates these. A screenshot of a connected conversation must be taken by hand after
-step 2 of the manual checklist, because automated runs have no AI Wallet.
+`UPDATE_SCREENSHOTS=1 npm run test:browser` regenerates the automated screenshots. The production screenshots were
+taken by hand, because automated runs have no AI Wallet.
 
 ## Product photos
 
@@ -423,6 +507,10 @@ converted to WebP (products 960×720, hero 1600×900, about 470 kB in total) wit
 
 ## Known limitations
 
+- **Anonymous free answers did not work in production.** TensorPass refused them for a Chrome incognito session
+  (`free_refused`), so a visitor without AI Wallet or a TensorPass account cannot chat. The app reports this and
+  keeps the question box disabled, rather than letting a question fail. The cause (a kept refusal, the key's domain
+  or a gateway decision) has not been confirmed; see [Free answers](#free-answers-no-ai-wallet-no-account).
 - **Real AI conversations are verified manually only**, because automated browsers have no AI Wallet or AI account.
   The automated suite covers the integration with type checks, SDK-level tests using a scripted stand-in model, and
   the SDK's own approval decision function.
@@ -444,14 +532,25 @@ converted to WebP (products 960×720, hero 1600×900, about 470 kB in total) wit
   specification exactly. The spec table is the source of truth.
 - Bundle size: the SDK includes attachment support (pdf.js), so Vite warns about large chunks. pdf.js is loaded
   lazily, and the assistant does not enable attachments.
-- Installed SDK version is 0.1.27. The AI Connect repository's README describes 0.1.28. Only APIs present in the
-  installed 0.1.27 type definitions are used.
+- Installed SDK version is 0.1.27. The AI Connect repository's README describes 0.1.28, and npm's latest is 0.1.30.
+  Only APIs present in the installed 0.1.27 type definitions are used. The newer versions' free-answer code has no
+  change relevant to the limitation above, so the dependency was not upgraded.
+- Layout checks run in Chromium only. Safari and Firefox were not tested automatically.
 
 ## AI model assistance disclosure
 
-This project was designed and implemented with the assistance of **Claude Opus 5.5** (Anthropic), working as a
-coding agent in Claude Code. The assistant studied the TensorPass documentation and the installed SDK, and wrote
-the application code, catalog data, styles, tests and this README. It also ran lint, build, unit tests and
-browser checks; the results above are from those runs. The project owner directed the work and is responsible for
-reviewing it. All product data is fictional. The product photos and hero image were generated with Figma's AI image
-generation (see [Product photos](#product-photos)).
+- **Claude Opus 5.5** (Anthropic), working as a coding agent in Claude Code, assisted with the design and
+  implementation. It studied the TensorPass documentation and the installed SDK, and wrote the application code,
+  catalog data, styles, tests and this README. It also investigated the free-answer and layout issues, and ran lint,
+  build, unit tests and browser checks. The automated results above are from those runs.
+- **GPT-6.2** (OpenAI) assisted with project planning, AI Connect integration guidance, Claude Code prompt
+  preparation, test-case design, bug investigation guidance, review of the source code and reported test results,
+  production deployment troubleshooting, and publication preparation.
+- **Product images.** The 20 product photos and the hero image are AI-generated with Figma's AI image generation
+  (model `gpt-image-2.5-flare`); see [Product photos](#product-photos).
+- **Production screenshots.** The assistant's answers in the production screenshots were generated at run time by
+  the project owner's own ChatGPT account through AI Wallet, as any visitor's would be. They are not development
+  assistance.
+
+The project owner directed the work, did the manual production verification and is responsible for the result. All
+product data is fictional.
