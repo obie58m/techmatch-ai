@@ -1,0 +1,39 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment files (the public site key goes in .env.local; never commit real env files)
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+test-results
+playwright-report
+
+# Deployment
+.vercel/
+
+# Test coverage
+coverage/

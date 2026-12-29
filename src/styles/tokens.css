@@ -1,0 +1,80 @@
+/* TechMatch AI design tokens: one palette, one type scale and one spacing scale for the whole storefront.
+   Direction: a calm, neutral retail canvas that lets product photography lead, with near-black primary actions,
+   a teal brand colour for links and selection, and a lime signal accent used sparingly. */
+:root {
+  color-scheme: light;
+
+  /* Colour */
+  --tm-ink: #0b0d12;
+  --tm-ink-2: #1f232b;
+  --tm-text: #1d2129;
+  --tm-muted: #5a606c;
+  --tm-bg: #f5f5f7;
+  --tm-surface: #ffffff;
+  --tm-surface-2: #f7f8fa;
+  --tm-photo: #f2f3f5; /* matches the studio backdrop of the product photos */
+  --tm-border: #e6e8ec;
+  --tm-border-strong: #cdd2da;
+  --tm-primary: #0f766e;
+  --tm-primary-hover: #115e59;
+  --tm-primary-soft: #e7f5f3;
+  --tm-cta: #0b0d12;
+  --tm-cta-hover: #2b303a;
+  --tm-accent: #d9f99d;
+  --tm-accent-ink: #1a2e05;
+  --tm-focus: #2563eb;
+  --tm-danger: #b91c1c;
+  --tm-danger-soft: #fef2f2;
+  --tm-warn-soft: #fffbeb;
+
+  --tm-ok-fg: #166534;
+  --tm-ok-bg: #dcfce7;
+  --tm-low-fg: #92400e;
+  --tm-low-bg: #fef3c7;
+  --tm-pre-fg: #1e40af;
+  --tm-pre-bg: #dbeafe;
+  --tm-out-fg: #991b1b;
+  --tm-out-bg: #fee2e2;
+
+  /* Type */
+  --tm-font: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --tm-font-display: 'Inter Display', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --tm-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Consolas, monospace;
+  --tm-text-xs: 0.75rem;
+  --tm-text-sm: 0.875rem;
+  --tm-text-md: 1rem;
+  --tm-text-lg: 1.125rem;
+  --tm-text-xl: 1.375rem;
+  --tm-text-2xl: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+  --tm-text-3xl: clamp(2.1rem, 1.3rem + 3vw, 3.5rem);
+
+  /* Spacing (4 px base) */
+  --tm-space-1: 0.25rem;
+  --tm-space-2: 0.5rem;
+  --tm-space-3: 0.75rem;
+  --tm-space-4: 1rem;
+  --tm-space-5: 1.5rem;
+  --tm-space-6: 2rem;
+  --tm-space-7: 3rem;
+  --tm-space-8: 4rem;
+
+  /* Shape and depth */
+  --tm-radius-sm: 8px;
+  --tm-radius: 12px;
+  --tm-radius-lg: 20px;
+  --tm-radius-xl: 28px;
+  --tm-radius-pill: 999px;
+  --tm-shadow-sm: 0 1px 2px rgb(11 13 18 / 5%);
+  --tm-shadow: 0 1px 2px rgb(11 13 18 / 4%), 0 8px 24px rgb(11 13 18 / 7%);
+  --tm-shadow-lg: 0 2px 6px rgb(11 13 18 / 6%), 0 24px 64px rgb(11 13 18 / 18%);
+
+  --tm-header-height: 64px;
+  --tm-assistant-width: 420px;
+  --tm-transition: 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tm-transition: 0ms;
+  }
+}
